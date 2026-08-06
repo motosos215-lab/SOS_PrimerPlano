@@ -2,6 +2,7 @@ package com.motosos.driver.ui.driver
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -20,7 +22,8 @@ import androidx.compose.ui.unit.dp
 fun DriverHomeScreen(
     state: DriverHomeUiState,
     onStartTrip: () -> Unit,
-    onManualSos: () -> Unit,
+    onNavigateToPermissions: () -> Unit,
+    onNavigateToHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -32,20 +35,71 @@ fun DriverHomeScreen(
         Text(text = "MotoSOS Driver", style = MaterialTheme.typography.headlineMedium)
         StatusCard(title = "Cuenta", value = state.accountStatus)
         StatusCard(title = "Plan", value = state.planStatus)
-        StatusCard(title = "Permisos", value = if (state.permissionsReady) "Listos" else "Pendientes")
-        StatusCard(title = "Smartwatch", value = if (state.smartwatchConnected) "Conectado" else "No conectado")
-        StatusCard(title = "Contacto principal", value = if (state.primaryContactConfigured) "Configurado" else "Pendiente")
+        state.readiness?.let { readiness ->
+            ReadinessCard(readiness = readiness)
+        }
         Spacer(modifier = Modifier.weight(1f))
         Button(
             onClick = onStartTrip,
             modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isStartingTrip,
+            enabled = !state.isStartingTrip &&
+                (state.readiness?.ready ?: false) &&
+                !state.hasActiveTrip,
         ) {
-            Text(if (state.isStartingTrip) "Validando permisos..." else "Iniciar viaje")
+            Text(
+                if (state.isStartingTrip) {
+                    "Validando..."
+                } else if (state.hasActiveTrip) {
+                    "Viaje en curso"
+                } else {
+                    "Iniciar viaje"
+                },
+            )
         }
-        OutlinedButton(onClick = onManualSos, modifier = Modifier.fillMaxWidth()) {
-            Text("SOS manual")
+        OutlinedButton(onClick = onNavigateToPermissions, modifier = Modifier.fillMaxWidth()) {
+            Text("Permisos")
         }
+        OutlinedButton(onClick = onNavigateToHistory, modifier = Modifier.fillMaxWidth()) {
+            Text("Historial de viajes")
+        }
+    }
+}
+
+@Composable
+private fun ReadinessCard(readiness: com.motosos.driver.domain.trip.TripReadiness) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = "Listo para conducir", style = MaterialTheme.typography.titleMedium)
+            ReadinessRow(label = "Ubicacion", ok = readiness.locationAvailable)
+            ReadinessRow(label = "Permisos", ok = readiness.permissionsGranted)
+            ReadinessRow(label = "Contacto principal", ok = readiness.primaryContactConfigured)
+            ReadinessRow(label = "Bateria minima", ok = readiness.batteryAboveMinimum)
+            ReadinessRow(label = "Smartwatch", ok = readiness.smartwatchConnected)
+        }
+    }
+}
+
+@Composable
+private fun ReadinessRow(label: String, ok: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = when {
+                ok -> "Listo"
+                label == "Smartwatch" -> "Opcional"
+                else -> "Pendiente"
+            },
+            color = when {
+                ok -> MaterialTheme.colorScheme.primary
+                label == "Smartwatch" -> MaterialTheme.colorScheme.outline
+                else -> MaterialTheme.colorScheme.error
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 

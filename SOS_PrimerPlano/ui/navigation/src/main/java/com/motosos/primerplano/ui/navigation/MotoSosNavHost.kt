@@ -10,7 +10,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.motosos.driver.core.permissions.TripRequirements
 import com.motosos.driver.service.monitoring.MonitoringForegroundService
+import com.motosos.driver.ui.driver.ActiveTripRoute
 import com.motosos.driver.ui.driver.DriverHomeRoute
+import com.motosos.driver.ui.driver.IncidentRoute
+import com.motosos.driver.ui.driver.TripHistoryRoute
 import com.motosos.driver.ui.emergency.EmergencyRoute
 import com.motosos.driver.ui.monitor.MonitorHomeRoute
 import com.motosos.driver.ui.permissions.PermissionsRoute
@@ -40,9 +43,20 @@ fun MotoSosNavHost(modifier: Modifier = Modifier) {
                     } else {
                         context.startService(intent)
                     }
+                    navController.navigate(Destination.DriverTripActive.route) {
+                        launchSingleTop = true
+                    }
                 },
                 onNavigateToPermissions = {
                     navController.navigate(Destination.DriverPermissions.route)
+                },
+                onNavigateToActiveTrip = {
+                    navController.navigate(Destination.DriverTripActive.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToHistory = {
+                    navController.navigate(Destination.DriverHistory.route)
                 },
             )
         }
@@ -51,6 +65,34 @@ fun MotoSosNavHost(modifier: Modifier = Modifier) {
                 permissions = TripRequirements.driverStart,
                 onBack = { navController.popBackStack() },
             )
+        }
+        composable(Destination.DriverTripActive.route) {
+            ActiveTripRoute(
+                onNavigateToIncident = {
+                    navController.navigate(Destination.DriverIncident.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onTripFinalized = {
+                    val intent = MonitoringForegroundService.createStopIntent(context)
+                    context.stopService(intent)
+                    navController.popBackStack(
+                        route = Destination.DriverHome.route,
+                        inclusive = false,
+                    )
+                },
+                onNavigateToHistory = {
+                    navController.navigate(Destination.DriverHistory.route)
+                },
+            )
+        }
+        composable(Destination.DriverIncident.route) {
+            IncidentRoute(
+                onIncidentResolved = { navController.popBackStack() },
+            )
+        }
+        composable(Destination.DriverHistory.route) {
+            TripHistoryRoute()
         }
         composable(Destination.MonitorHome.route) {
             MonitorHomeRoute()
