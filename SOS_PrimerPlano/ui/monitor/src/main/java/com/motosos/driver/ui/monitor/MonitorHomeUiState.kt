@@ -1,10 +1,20 @@
 package com.motosos.driver.ui.monitor
 
 import com.motosos.driver.core.permissions.PermissionStatus
+import com.motosos.driver.domain.model.MonitorLink
+
+enum class MonitorRegistrationStep {
+    Welcome,
+    EnterCode,
+    ReviewPermissions,
+    ConfirmLink,
+}
 
 data class MonitorHomeUiState(
-    val linkedDriverName: String? = null,
-    val pushReady: Boolean = false,
-    val activeIncidentCount: Int = 0,
+    val link: MonitorLink? = null,
+    val step: MonitorRegistrationStep = MonitorRegistrationStep.Welcome,
+    val inviteCode: String = "",
+    val codeError: String? = null,
+    val isSubmitting: Boolean = false,
     val notificationStatus: PermissionStatus = PermissionStatus.NotRequired,
 )
