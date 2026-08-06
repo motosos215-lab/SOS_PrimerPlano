@@ -8,6 +8,8 @@ import androidx.navigation.compose.rememberNavController
 import com.motosos.driver.ui.driver.DriverHomeRoute
 import com.motosos.driver.ui.emergency.EmergencyRoute
 import com.motosos.driver.ui.monitor.MonitorHomeRoute
+import com.motosos.driver.ui.permissions.PermissionsRoute
+import com.motosos.driver.core.permissions.TripRequirements
 
 @Composable
 fun MotoSosNavHost(modifier: Modifier = Modifier) {
@@ -26,6 +28,12 @@ fun MotoSosNavHost(modifier: Modifier = Modifier) {
         }
         composable(Destination.DriverHome.route) {
             DriverHomeRoute()
+        }
+        composable(Destination.DriverPermissions.route) {
+            PermissionsRoute(
+                permissions = TripRequirements.driverStart,
+                onBack = { navController.popBackStack() },
+            )
         }
         composable(Destination.MonitorHome.route) {
             MonitorHomeRoute()
