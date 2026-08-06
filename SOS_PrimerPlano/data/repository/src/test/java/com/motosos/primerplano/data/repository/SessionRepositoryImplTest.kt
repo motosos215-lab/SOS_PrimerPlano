@@ -31,6 +31,7 @@ class SessionRepositoryImplTest {
         rateLimiter = rateLimiter,
         clock = { now },
         sessionDurationMillis = sessionDurationMillis,
+        auditLogRepository = NoopAuditLogRepository,
     )
 
     @Test
@@ -54,6 +55,8 @@ class SessionRepositoryImplTest {
             securePreferences = prefs,
             rateLimiter = RateLimiter(),
             clock = { now },
+            sessionDurationMillis = 30 * 60 * 1000L,
+            auditLogRepository = NoopAuditLogRepository,
         )
         repo.provisionUser("conductor", "clave", UserRole.Driver)
         repo.logout()
@@ -87,6 +90,8 @@ class SessionRepositoryImplTest {
             securePreferences = prefs,
             rateLimiter = RateLimiter(),
             clock = { now },
+            sessionDurationMillis = 30 * 60 * 1000L,
+            auditLogRepository = NoopAuditLogRepository,
         )
         repo.provisionUser("conductor", "clave", UserRole.Driver)
 
@@ -148,6 +153,8 @@ class SessionRepositoryImplTest {
             securePreferences = prefs,
             rateLimiter = RateLimiter(),
             clock = { now },
+            sessionDurationMillis = 30 * 60 * 1000L,
+            auditLogRepository = NoopAuditLogRepository,
         )
         repo.provisionUser("conductor", "clave", UserRole.Driver)
 

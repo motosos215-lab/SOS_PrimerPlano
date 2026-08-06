@@ -6,6 +6,8 @@ import com.motosos.driver.core.security.crypto.SecureTokenGenerator
 import com.motosos.driver.core.security.storage.SecurePreferences
 import com.motosos.driver.core.security.storage.SecureSessionKeys
 import com.motosos.driver.core.security.util.RateLimiter
+import com.motosos.driver.domain.audit.AuditAction
+import com.motosos.driver.domain.repository.AuditLogRepository
 import com.motosos.driver.domain.repository.SessionRepository
 import com.motosos.driver.domain.security.OtpChallenge
 import com.motosos.driver.domain.security.SessionAction
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Singleton
@@ -27,9 +30,10 @@ class SessionRepositoryImpl @Inject constructor(
     private val otpGenerator: OtpGenerator,
     private val tokenGenerator: SecureTokenGenerator,
     private val securePreferences: SecurePreferences,
-    private val rateLimiter: RateLimiter = RateLimiter(),
-    private val clock: () -> Long = System::currentTimeMillis,
-    private val sessionDurationMillis: Long = DEFAULT_SESSION_DURATION_MILLIS,
+    private val rateLimiter: RateLimiter,
+    private val clock: () -> Long,
+    @Named(SESSION_DURATION_QUALIFIER) private val sessionDurationMillis: Long,
+    private val auditLogRepository: AuditLogRepository,
 ) : SessionRepository {
 
     private data class UserRecord(
@@ -62,6 +66,12 @@ class SessionRepositoryImpl @Inject constructor(
             role = role,
         )
         users.update { it + (record.userId to record) }
+        auditLogRepository.record(
+            action = AuditAction.AccountCreated,
+            entityId = record.userId,
+            actorId = record.userId,
+            details = "Cuenta creada para ${record.username} con rol ${record.role}",
+        )
         return startSession(record)
     }
 
@@ -188,7 +198,7 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     private companion object {
-        const val DEFAULT_SESSION_DURATION_MILLIS = 30 * 60 * 1000L
+        const val SESSION_DURATION_QUALIFIER = "session_duration"
         const val MAX_LOGIN_ATTEMPTS = 5
         const val LOGIN_WINDOW_MILLIS = 60_000L
         const val MAX_OTP_REQUESTS = 3
