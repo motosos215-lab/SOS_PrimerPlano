@@ -2,6 +2,7 @@ package com.motosos.driver.data.repository
 
 import com.motosos.driver.data.network.datasource.TripRemoteDataSource
 import com.motosos.driver.data.network.dto.CreateTripRequestDto
+import com.motosos.driver.data.network.dto.FinalizeTripPayload
 import com.motosos.driver.data.network.dto.FinalizeTripRequestDto
 import com.motosos.driver.data.network.dto.IncidentCreatedPayload
 import com.motosos.driver.data.network.dto.IncidentResponseDto
@@ -71,6 +72,31 @@ class QueuedEventSenderImplTest {
     }
 
     @Test
+    fun `finalize trip event calls finalize trip with payload`() = runTest {
+        val remote = FakeTripRemoteDataSource()
+        val sender = QueuedEventSenderImpl(remote)
+        val payload = json.encodeToString(
+            FinalizeTripPayload(
+                tripId = "trip-1",
+                finishedAt = 9000L,
+                distanceMeters = 250.0,
+                durationSeconds = 600L,
+                latitude = 19.4,
+                longitude = -99.1,
+                accuracyMeters = 5f,
+            ),
+        )
+
+        val result = sender.send("evt-9", QueuedEventType.FinalizeTrip, payload)
+
+        assertTrue(result)
+        assertEquals("trip-1", remote.lastFinalizeTripId)
+        assertEquals(9000L, remote.lastFinalizeRequest?.finishedAt)
+        assertEquals(250.0, remote.lastFinalizeRequest?.distanceMeters ?: -1.0, 0.0)
+        assertEquals(600L, remote.lastFinalizeRequest?.durationSeconds)
+    }
+
+    @Test
     fun `types without transport are not sent`() = runTest {
         val remote = FakeTripRemoteDataSource()
         val sender = QueuedEventSenderImpl(remote)
@@ -111,6 +137,8 @@ class QueuedEventSenderImplTest {
         var lastCreateRequest: CreateTripRequestDto? = null
         var lastReportTripId: String? = null
         var lastReportRequest: ReportIncidentRequestDto? = null
+        var lastFinalizeTripId: String? = null
+        var lastFinalizeRequest: FinalizeTripRequestDto? = null
 
         override suspend fun createTrip(request: CreateTripRequestDto): TripResponseDto {
             if (failRequests) error("sin red")
@@ -118,8 +146,12 @@ class QueuedEventSenderImplTest {
             return TripResponseDto("trip-1", "active", 1000L)
         }
 
-        override suspend fun finalizeTrip(tripId: String, request: FinalizeTripRequestDto): TripResponseDto =
-            TripResponseDto("trip-1", "finished", 1000L)
+        override suspend fun finalizeTrip(tripId: String, request: FinalizeTripRequestDto): TripResponseDto {
+            if (failRequests) error("sin red")
+            lastFinalizeTripId = tripId
+            lastFinalizeRequest = request
+            return TripResponseDto("trip-1", "finished", 1000L)
+        }
 
         override suspend fun getTrips(): List<TripResponseDto> = emptyList()
 
