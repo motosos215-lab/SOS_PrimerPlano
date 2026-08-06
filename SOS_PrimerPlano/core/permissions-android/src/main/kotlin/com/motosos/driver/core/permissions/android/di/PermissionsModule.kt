@@ -2,6 +2,7 @@ package com.motosos.driver.core.permissions.android.di
 
 import android.content.Context
 import com.motosos.driver.core.permissions.PermissionChecker
+import com.motosos.driver.core.permissions.TripPermissionGate
 import com.motosos.driver.core.permissions.android.AndroidPermissionChecker
 import dagger.Module
 import dagger.Provides
@@ -19,4 +20,9 @@ object PermissionsModule {
     fun providePermissionChecker(
         @ApplicationContext context: Context,
     ): PermissionChecker = AndroidPermissionChecker(context)
+
+    @Provides
+    fun provideTripPermissionGate(
+        permissionChecker: PermissionChecker,
+    ): TripPermissionGate = TripPermissionGate(permissionChecker)
 }
