@@ -1,0 +1,1 @@
+-keep class com.motosos.driver.core.security.** { *; }
