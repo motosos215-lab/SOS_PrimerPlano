@@ -1,11 +1,8 @@
 package com.motosos.driver.core.security.crypto
 
 import java.security.SecureRandom
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class OtpGenerator @Inject constructor(
+class OtpGenerator(
     private val codeLength: Int = DEFAULT_CODE_LENGTH,
     private val ttlMillis: Long = DEFAULT_TTL_MILLIS,
 ) {

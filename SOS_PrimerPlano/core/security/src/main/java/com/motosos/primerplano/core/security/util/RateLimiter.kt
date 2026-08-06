@@ -1,11 +1,8 @@
 package com.motosos.driver.core.security.util
 
 import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class RateLimiter @Inject constructor(
+class RateLimiter(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
 

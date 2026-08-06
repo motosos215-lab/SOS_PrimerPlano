@@ -3,11 +3,8 @@ package com.motosos.driver.core.security.crypto
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class PasswordHasher @Inject constructor(
+class PasswordHasher(
     private val defaultIterations: Int = DEFAULT_ITERATIONS,
 ) {
 
