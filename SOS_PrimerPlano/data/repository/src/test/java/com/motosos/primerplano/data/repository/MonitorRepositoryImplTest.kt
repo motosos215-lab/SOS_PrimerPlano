@@ -1,5 +1,6 @@
 package com.motosos.driver.data.repository
 
+import com.motosos.driver.domain.audit.AuditAction
 import com.motosos.driver.domain.model.IncidentSeverity
 import com.motosos.driver.domain.model.IncidentType
 import com.motosos.driver.domain.model.MonitorAlert
@@ -17,14 +18,14 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `observeLink starts with no link`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
 
         assertNull(repository.observeLink().first())
     }
 
     @Test
     fun `linkWithCode creates a linked monitor link`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
 
         val created = repository.linkWithCode(" ABC-123 ")
 
@@ -36,7 +37,7 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `linkWithCode rejects a blank code`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
 
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.linkWithCode("   ") }
@@ -45,7 +46,7 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `revokeLink clears the current link`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
         repository.linkWithCode("ABC-123")
 
         val revoked = repository.revokeLink()
@@ -56,14 +57,14 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `revokeLink without a link returns null`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
 
         assertNull(repository.revokeLink())
     }
 
     @Test
     fun `observeAlerts starts empty and emits emitted alerts`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
 
         repository.emitAlertForDemo(alert(id = "a1"))
 
@@ -72,7 +73,7 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `acknowledgeAlert marks the alert as acknowledged`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
         repository.emitAlertForDemo(alert(id = "a1"))
 
         val acknowledged = repository.acknowledgeAlert("a1")
@@ -86,7 +87,7 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `refreshAlerts preserves local state`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
         repository.emitAlertForDemo(alert(id = "a1"))
 
         repository.refreshAlerts()
@@ -96,7 +97,7 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `observeIncidentLog returns entries for the alert`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
         repository.emitAlertForDemo(alert(id = "a1"))
         repository.acknowledgeAlert("a1")
 
@@ -108,7 +109,7 @@ class MonitorRepositoryImplTest {
 
     @Test
     fun `closeIncident marks the alert closed and logs it`() = runTest {
-        val repository = MonitorRepositoryImpl()
+        val repository = MonitorRepositoryImpl(NoopAuditLogRepository)
         repository.emitAlertForDemo(alert(id = "a1"))
         repository.acknowledgeAlert("a1")
 
@@ -119,6 +120,19 @@ class MonitorRepositoryImplTest {
             "Caso cerrado por el contacto monitor",
             repository.observeIncidentLog("a1").first().last().message,
         )
+    }
+
+    @Test
+    fun `audit log records incident and case actions`() = runTest {
+        val audit = AuditLogRepositoryImpl()
+        val repository = MonitorRepositoryImpl(auditLogRepository = audit)
+        repository.emitAlertForDemo(alert(id = "a1"))
+
+        repository.acknowledgeAlert("a1")
+        repository.closeIncident("a1")
+
+        val actions = audit.observeLog().first().map { it.action }
+        assertEquals(listOf(AuditAction.ReceiptConfirmed, AuditAction.CaseClosed), actions)
     }
 
     private fun alert(id: String) = MonitorAlert(

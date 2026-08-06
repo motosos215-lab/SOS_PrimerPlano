@@ -5,6 +5,8 @@ import com.motosos.driver.domain.model.MonitorAlertStatus
 import com.motosos.driver.domain.model.MonitorLink
 import com.motosos.driver.domain.model.MonitorLinkStatus
 import com.motosos.driver.domain.model.MonitorLogEntry
+import com.motosos.driver.domain.audit.AuditAction
+import com.motosos.driver.domain.repository.AuditLogRepository
 import com.motosos.driver.domain.repository.MonitorRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +17,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class MonitorRepositoryImpl @Inject constructor() : MonitorRepository {
+class MonitorRepositoryImpl @Inject constructor(
+    private val auditLogRepository: AuditLogRepository,
+) : MonitorRepository {
 
     private val link = MutableStateFlow<MonitorLink?>(null)
     private val alerts = MutableStateFlow<List<MonitorAlert>>(emptyList())
@@ -57,6 +61,7 @@ class MonitorRepositoryImpl @Inject constructor() : MonitorRepository {
         val acknowledged = current.copy(status = MonitorAlertStatus.Acknowledged)
         alerts.update { list -> list.map { if (it.id == alertId) acknowledged else it } }
         appendLog(alertId, "Alerta confirmada por el contacto monitor")
+        auditLogRepository.record(AuditAction.ReceiptConfirmed, entityId = alertId)
         return acknowledged
     }
 
@@ -69,6 +74,7 @@ class MonitorRepositoryImpl @Inject constructor() : MonitorRepository {
         val closed = current.copy(status = MonitorAlertStatus.Closed)
         alerts.update { list -> list.map { if (it.id == alertId) closed else it } }
         appendLog(alertId, "Caso cerrado por el contacto monitor")
+        auditLogRepository.record(AuditAction.CaseClosed, entityId = alertId)
         return closed
     }
 
