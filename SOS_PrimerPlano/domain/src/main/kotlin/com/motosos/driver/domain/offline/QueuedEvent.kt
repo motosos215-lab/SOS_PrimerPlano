@@ -4,6 +4,7 @@ enum class QueuedEventType {
     TripStarted,
     LocationUpdate,
     IncidentCreated,
+    FinalizeTrip,
     ReceiptConfirmed,
     CaseClosed,
     AlertCancelled,

@@ -22,3 +22,14 @@ data class IncidentCreatedPayload(
     val longitude: Double? = null,
     val accuracyMeters: Float? = null,
 )
+
+@Serializable
+data class FinalizeTripPayload(
+    val tripId: String,
+    val finishedAt: Long,
+    val distanceMeters: Double = 0.0,
+    val durationSeconds: Long = 0,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val accuracyMeters: Float? = null,
+)

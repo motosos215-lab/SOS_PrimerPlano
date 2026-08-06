@@ -10,6 +10,7 @@ object PayloadValidator {
         QueuedEventType.TripStarted to listOf("tripId", "startedAt"),
         QueuedEventType.LocationUpdate to listOf("tripId", "lat", "lng"),
         QueuedEventType.IncidentCreated to listOf("incidentId", "type", "severity", "timestamp"),
+        QueuedEventType.FinalizeTrip to listOf("tripId", "finishedAt"),
         QueuedEventType.ReceiptConfirmed to listOf("incidentId", "confirmedBy", "confirmedAt"),
         QueuedEventType.CaseClosed to listOf("incidentId", "closedBy", "closedAt"),
         QueuedEventType.AlertCancelled to listOf("incidentId", "cancelledAt"),
