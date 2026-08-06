@@ -36,8 +36,12 @@ fun DriverHomeScreen(
         StatusCard(title = "Smartwatch", value = if (state.smartwatchConnected) "Conectado" else "No conectado")
         StatusCard(title = "Contacto principal", value = if (state.primaryContactConfigured) "Configurado" else "Pendiente")
         Spacer(modifier = Modifier.weight(1f))
-        Button(onClick = onStartTrip, modifier = Modifier.fillMaxWidth()) {
-            Text("Iniciar viaje")
+        Button(
+            onClick = onStartTrip,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isStartingTrip,
+        ) {
+            Text(if (state.isStartingTrip) "Validando permisos..." else "Iniciar viaje")
         }
         OutlinedButton(onClick = onManualSos, modifier = Modifier.fillMaxWidth()) {
             Text("SOS manual")
