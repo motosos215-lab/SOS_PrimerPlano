@@ -10,6 +10,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun DriverHomeRoute(
     onStartTrip: () -> Unit,
     onNavigateToPermissions: () -> Unit,
+    onNavigateToActiveTrip: () -> Unit,
+    onNavigateToHistory: () -> Unit,
     viewModel: DriverHomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -19,6 +21,8 @@ fun DriverHomeRoute(
             when (effect) {
                 DriverHomeUiEffect.StartTrip -> onStartTrip()
                 DriverHomeUiEffect.NavigateToPermissions -> onNavigateToPermissions()
+                DriverHomeUiEffect.NavigateToActiveTrip -> onNavigateToActiveTrip()
+                DriverHomeUiEffect.NavigateToHistory -> onNavigateToHistory()
             }
         }
     }
@@ -26,6 +30,7 @@ fun DriverHomeRoute(
     DriverHomeScreen(
         state = uiState,
         onStartTrip = viewModel::onStartTrip,
-        onManualSos = {},
+        onNavigateToPermissions = viewModel::onNavigateToPermissions,
+        onNavigateToHistory = viewModel::onNavigateToHistory,
     )
 }
