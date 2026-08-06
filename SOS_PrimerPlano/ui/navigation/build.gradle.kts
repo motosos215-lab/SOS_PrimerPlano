@@ -18,6 +18,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:permissions"))
     implementation(project(":ui:driver"))
     implementation(project(":ui:emergency"))
     implementation(project(":ui:monitor"))
