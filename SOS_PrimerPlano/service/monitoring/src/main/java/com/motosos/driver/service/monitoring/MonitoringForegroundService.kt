@@ -93,6 +93,10 @@ class MonitoringForegroundService : Service() {
         )
         validateCriticalPermissions()
         sampler.start()
+        serviceScope.launch {
+            val status = deviceStatusProvider.currentStatus()
+            runCatching { tripRepository.createTrip(status.location) }
+        }
         val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         locationManager = manager
         if (hasLocationPermission()) {
@@ -183,6 +187,11 @@ class MonitoringForegroundService : Service() {
         fun createStartIntent(context: Context): Intent =
             Intent(context, MonitoringForegroundService::class.java).apply {
                 action = ACTION_START_MONITORING
+            }
+
+        fun createStopIntent(context: Context): Intent =
+            Intent(context, MonitoringForegroundService::class.java).apply {
+                action = ACTION_STOP_MONITORING
             }
     }
 }
