@@ -19,8 +19,11 @@ android {
 dependencies {
     implementation(project(":core:permissions"))
     implementation(project(":core:permissions-android"))
+    implementation(project(":domain"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.coroutines.core)
     ksp(libs.hilt.compiler)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
