@@ -3,10 +3,12 @@ package com.motosos.driver.data.repository.di
 import com.motosos.driver.data.repository.ContactRepositoryImpl
 import com.motosos.driver.data.repository.EmergencyRepositoryImpl
 import com.motosos.driver.data.repository.MonitorRepositoryImpl
+import com.motosos.driver.data.repository.SessionRepositoryImpl
 import com.motosos.driver.data.repository.TripRepositoryImpl
 import com.motosos.driver.domain.repository.ContactRepository
 import com.motosos.driver.domain.repository.EmergencyRepository
 import com.motosos.driver.domain.repository.MonitorRepository
+import com.motosos.driver.domain.repository.SessionRepository
 import com.motosos.driver.domain.repository.TripRepository
 import com.motosos.driver.domain.usecase.ActivateEmergencyUseCase
 import com.motosos.driver.domain.usecase.CancelEmergencyUseCase
@@ -36,6 +38,10 @@ interface RepositoryBindingModule {
     @Binds
     @Singleton
     fun bindMonitorRepository(impl: MonitorRepositoryImpl): MonitorRepository
+
+    @Binds
+    @Singleton
+    fun bindSessionRepository(impl: SessionRepositoryImpl): SessionRepository
 }
 
 @Module
