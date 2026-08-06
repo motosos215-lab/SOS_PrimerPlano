@@ -94,6 +94,33 @@ class MonitorRepositoryImplTest {
         assertEquals(1, repository.observeAlerts().first().size)
     }
 
+    @Test
+    fun `observeIncidentLog returns entries for the alert`() = runTest {
+        val repository = MonitorRepositoryImpl()
+        repository.emitAlertForDemo(alert(id = "a1"))
+        repository.acknowledgeAlert("a1")
+
+        val entries = repository.observeIncidentLog("a1").first()
+
+        assertEquals(2, entries.size)
+        assertEquals(listOf("Alerta de incidente recibida", "Alerta confirmada por el contacto monitor"), entries.map { it.message })
+    }
+
+    @Test
+    fun `closeIncident marks the alert closed and logs it`() = runTest {
+        val repository = MonitorRepositoryImpl()
+        repository.emitAlertForDemo(alert(id = "a1"))
+        repository.acknowledgeAlert("a1")
+
+        val closed = repository.closeIncident("a1")
+
+        assertEquals(MonitorAlertStatus.Closed, closed.status)
+        assertEquals(
+            "Caso cerrado por el contacto monitor",
+            repository.observeIncidentLog("a1").first().last().message,
+        )
+    }
+
     private fun alert(id: String) = MonitorAlert(
         id = id,
         tripId = "trip-1",

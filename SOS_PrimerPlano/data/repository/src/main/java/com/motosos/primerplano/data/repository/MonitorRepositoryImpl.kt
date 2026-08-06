@@ -4,10 +4,12 @@ import com.motosos.driver.domain.model.MonitorAlert
 import com.motosos.driver.domain.model.MonitorAlertStatus
 import com.motosos.driver.domain.model.MonitorLink
 import com.motosos.driver.domain.model.MonitorLinkStatus
+import com.motosos.driver.domain.model.MonitorLogEntry
 import com.motosos.driver.domain.repository.MonitorRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,6 +19,7 @@ class MonitorRepositoryImpl @Inject constructor() : MonitorRepository {
 
     private val link = MutableStateFlow<MonitorLink?>(null)
     private val alerts = MutableStateFlow<List<MonitorAlert>>(emptyList())
+    private val log = MutableStateFlow<List<MonitorLogEntry>>(emptyList())
 
     override fun observeLink(): Flow<MonitorLink?> = link.asStateFlow()
 
@@ -53,11 +56,36 @@ class MonitorRepositoryImpl @Inject constructor() : MonitorRepository {
             ?: error("No existe la alerta $alertId")
         val acknowledged = current.copy(status = MonitorAlertStatus.Acknowledged)
         alerts.update { list -> list.map { if (it.id == alertId) acknowledged else it } }
+        appendLog(alertId, "Alerta confirmada por el contacto monitor")
         return acknowledged
+    }
+
+    override fun observeIncidentLog(alertId: String): Flow<List<MonitorLogEntry>> =
+        log.asStateFlow().map { entries -> entries.filter { it.alertId == alertId } }
+
+    override suspend fun closeIncident(alertId: String): MonitorAlert {
+        val current = alerts.value.firstOrNull { it.id == alertId }
+            ?: error("No existe la alerta $alertId")
+        val closed = current.copy(status = MonitorAlertStatus.Closed)
+        alerts.update { list -> list.map { if (it.id == alertId) closed else it } }
+        appendLog(alertId, "Caso cerrado por el contacto monitor")
+        return closed
     }
 
     fun emitAlertForDemo(alert: MonitorAlert) {
         alerts.update { it + alert }
+        appendLog(alert.id, "Alerta de incidente recibida")
+    }
+
+    private fun appendLog(alertId: String, message: String) {
+        log.update { entries ->
+            entries + MonitorLogEntry(
+                id = "log-${System.currentTimeMillis()}-${entries.size}",
+                alertId = alertId,
+                message = message,
+                occurredAt = System.currentTimeMillis(),
+            )
+        }
     }
 
     private companion object {
