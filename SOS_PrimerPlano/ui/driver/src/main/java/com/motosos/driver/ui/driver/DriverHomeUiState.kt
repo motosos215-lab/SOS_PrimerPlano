@@ -6,4 +6,5 @@ data class DriverHomeUiState(
     val permissionsReady: Boolean = false,
     val smartwatchConnected: Boolean = false,
     val primaryContactConfigured: Boolean = false,
+    val isStartingTrip: Boolean = false,
 )

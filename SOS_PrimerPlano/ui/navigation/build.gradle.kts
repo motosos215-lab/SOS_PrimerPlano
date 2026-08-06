@@ -18,9 +18,12 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:permissions"))
+    implementation(project(":service:monitoring"))
     implementation(project(":ui:driver"))
     implementation(project(":ui:emergency"))
     implementation(project(":ui:monitor"))
+    implementation(project(":ui:permissions"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
