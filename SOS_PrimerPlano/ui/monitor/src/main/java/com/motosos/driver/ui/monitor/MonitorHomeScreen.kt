@@ -2,6 +2,7 @@ package com.motosos.driver.ui.monitor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,13 +15,20 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.motosos.driver.core.permissions.AndroidPermission
 import com.motosos.driver.core.permissions.PermissionStatus
+import com.motosos.driver.domain.model.MonitorAlert
+import com.motosos.driver.domain.model.MonitorLink
+import com.motosos.driver.domain.model.UserResponse
 import com.motosos.driver.ui.permissions.description
 import com.motosos.driver.ui.permissions.label
 import com.motosos.driver.ui.permissions.title
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun MonitorHomeScreen(
@@ -33,6 +41,9 @@ fun MonitorHomeScreen(
     onAcceptPermissionsAndContinue: () -> Unit,
     onConfirmLink: () -> Unit,
     onRevokeLink: () -> Unit,
+    onAcknowledgeAlert: (String) -> Unit,
+    onViewLocation: (MonitorAlert) -> Unit,
+    onCallDriver: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -41,43 +52,81 @@ fun MonitorHomeScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(text = "MotoSOS Monitor", style = MaterialTheme.typography.headlineMedium)
         val link = state.link
+        val activeAlert = state.activeAlert
         when {
-            link != null -> LinkedDashboard(
+            link == null -> RegistrationFlow(
+                state = state,
+                onRequestNotifications = onRequestNotifications,
+                onOpenSettings = onOpenSettings,
+                onContinueFromWelcome = onContinueFromWelcome,
+                onInviteCodeChange = onInviteCodeChange,
+                onSubmitCode = onSubmitCode,
+                onAcceptPermissionsAndContinue = onAcceptPermissionsAndContinue,
+                onConfirmLink = onConfirmLink,
+                modifier = Modifier.weight(1f),
+            )
+
+            activeAlert != null -> MonitorAlertScreen(
+                alert = activeAlert,
+                onViewLocation = { onViewLocation(activeAlert) },
+                onCallDriver = { activeAlert.driverPhone?.let(onCallDriver) },
+                onAcknowledge = { onAcknowledgeAlert(activeAlert.id) },
+                modifier = Modifier.weight(1f),
+            )
+
+            else -> LinkedDashboard(
                 link = link,
+                acknowledgedCount = state.alerts.count {
+                    it.status == com.motosos.driver.domain.model.MonitorAlertStatus.Acknowledged
+                },
                 onRevokeLink = onRevokeLink,
                 modifier = Modifier.weight(1f),
             )
-
-            state.step == MonitorRegistrationStep.Welcome -> WelcomeStep(
-                onContinue = onContinueFromWelcome,
-                modifier = Modifier.weight(1f),
-            )
-
-            state.step == MonitorRegistrationStep.EnterCode -> EnterCodeStep(
-                code = state.inviteCode,
-                codeError = state.codeError,
-                onCodeChange = onInviteCodeChange,
-                onSubmit = onSubmitCode,
-                modifier = Modifier.weight(1f),
-            )
-
-            state.step == MonitorRegistrationStep.ReviewPermissions -> ReviewPermissionsStep(
-                notificationStatus = state.notificationStatus,
-                onRequestNotifications = onRequestNotifications,
-                onOpenSettings = onOpenSettings,
-                onContinue = onAcceptPermissionsAndContinue,
-                modifier = Modifier.weight(1f),
-            )
-
-            else -> ConfirmLinkStep(
-                code = state.inviteCode,
-                isSubmitting = state.isSubmitting,
-                onConfirm = onConfirmLink,
-                modifier = Modifier.weight(1f),
-            )
         }
+    }
+}
+
+@Composable
+private fun RegistrationFlow(
+    state: MonitorHomeUiState,
+    onRequestNotifications: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onContinueFromWelcome: () -> Unit,
+    onInviteCodeChange: (String) -> Unit,
+    onSubmitCode: () -> Unit,
+    onAcceptPermissionsAndContinue: () -> Unit,
+    onConfirmLink: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (state.step) {
+        MonitorRegistrationStep.Welcome -> WelcomeStep(
+            onContinue = onContinueFromWelcome,
+            modifier = modifier,
+        )
+
+        MonitorRegistrationStep.EnterCode -> EnterCodeStep(
+            code = state.inviteCode,
+            codeError = state.codeError,
+            onCodeChange = onInviteCodeChange,
+            onSubmit = onSubmitCode,
+            modifier = modifier,
+        )
+
+        MonitorRegistrationStep.ReviewPermissions -> ReviewPermissionsStep(
+            notificationStatus = state.notificationStatus,
+            onRequestNotifications = onRequestNotifications,
+            onOpenSettings = onOpenSettings,
+            onContinue = onAcceptPermissionsAndContinue,
+            modifier = modifier,
+        )
+
+        MonitorRegistrationStep.ConfirmLink -> ConfirmLinkStep(
+            code = state.inviteCode,
+            isSubmitting = state.isSubmitting,
+            onConfirm = onConfirmLink,
+            modifier = modifier,
+        )
     }
 }
 
@@ -217,7 +266,8 @@ private fun ConfirmLinkStep(
 
 @Composable
 private fun LinkedDashboard(
-    link: com.motosos.driver.domain.model.MonitorLink,
+    link: MonitorLink,
+    acknowledgedCount: Int,
     onRevokeLink: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -235,13 +285,81 @@ private fun LinkedDashboard(
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(text = "Alertas criticas", style = MaterialTheme.typography.titleMedium)
-                Text(text = "Incidentes activos: 0", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "Alertas atendidas: $acknowledgedCount", style = MaterialTheme.typography.bodyMedium)
             }
         }
         Spacer(modifier = Modifier.weight(1f))
         OutlinedButton(onClick = onRevokeLink, modifier = Modifier.fillMaxWidth()) {
             Text("Desvincular conductor")
         }
+    }
+}
+
+@Composable
+private fun MonitorAlertScreen(
+    alert: MonitorAlert,
+    onViewLocation: () -> Unit,
+    onCallDriver: () -> Unit,
+    onAcknowledge: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            text = "Alerta critica",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AlertRow(label = "Conductor", value = alert.driverName)
+                alert.driverPhone?.let { AlertRow(label = "Telefono", value = it) }
+                AlertRow(label = "Evento", value = alert.type.name)
+                AlertRow(label = "Severidad", value = alert.severity.name)
+                AlertRow(label = "Hora", value = formatTimestamp(alert.occurredAt))
+                AlertRow(label = "Respuesta", value = alert.driverResponse.responseLabel())
+                if (alert.latitude != null && alert.longitude != null) {
+                    AlertRow(
+                        label = "Ubicacion",
+                        value = String.format(
+                            Locale.US,
+                            "%.5f, %.5f",
+                            alert.latitude,
+                            alert.longitude,
+                        ),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        OutlinedButton(
+            onClick = onViewLocation,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = alert.latitude != null && alert.longitude != null,
+        ) {
+            Text("Ver ubicacion")
+        }
+        OutlinedButton(
+            onClick = onCallDriver,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = alert.driverPhone != null,
+        ) {
+            Text("Llamar al conductor")
+        }
+        Button(onClick = onAcknowledge, modifier = Modifier.fillMaxWidth()) {
+            Text("Confirmar recibido")
+        }
+    }
+}
+
+@Composable
+private fun AlertRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Text(text = value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -272,4 +390,15 @@ private fun NotificationPermissionCard(
             }
         }
     }
+}
+
+private fun UserResponse.responseLabel(): String = when (this) {
+    UserResponse.None -> "Sin respuesta"
+    UserResponse.ImOk -> "Estoy bien"
+    UserResponse.NeedHelp -> "Necesito ayuda"
+}
+
+private fun formatTimestamp(epochMillis: Long): String {
+    val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US)
+    return formatter.format(Date(epochMillis))
 }

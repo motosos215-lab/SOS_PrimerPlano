@@ -1,6 +1,7 @@
 package com.motosos.driver.ui.monitor
 
 import com.motosos.driver.core.permissions.PermissionStatus
+import com.motosos.driver.domain.model.MonitorAlert
 import com.motosos.driver.domain.model.MonitorLink
 
 enum class MonitorRegistrationStep {
@@ -17,4 +18,8 @@ data class MonitorHomeUiState(
     val codeError: String? = null,
     val isSubmitting: Boolean = false,
     val notificationStatus: PermissionStatus = PermissionStatus.NotRequired,
-)
+    val alerts: List<MonitorAlert> = emptyList(),
+) {
+    val activeAlert: MonitorAlert?
+        get() = alerts.firstOrNull { it.status == com.motosos.driver.domain.model.MonitorAlertStatus.New }
+}

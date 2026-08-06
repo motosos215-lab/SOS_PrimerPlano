@@ -3,12 +3,18 @@ package com.motosos.driver.ui.monitor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.motosos.driver.core.permissions.PermissionStatus
+import com.motosos.driver.domain.model.MonitorAlert
 import com.motosos.driver.domain.repository.MonitorRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -20,10 +26,24 @@ class MonitorHomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MonitorHomeUiState())
     val uiState: StateFlow<MonitorHomeUiState> = _uiState.asStateFlow()
 
+    private val _effects = MutableSharedFlow<MonitorHomeUiEffect>()
+    val effects: SharedFlow<MonitorHomeUiEffect> = _effects.asSharedFlow()
+
     init {
         viewModelScope.launch {
             monitorRepository.observeLink().collect { link ->
                 _uiState.update { it.copy(link = link) }
+            }
+        }
+        viewModelScope.launch {
+            monitorRepository.observeAlerts().collect { alerts ->
+                _uiState.update { it.copy(alerts = alerts) }
+            }
+        }
+        viewModelScope.launch {
+            while (isActive) {
+                runCatching { monitorRepository.refreshAlerts() }
+                delay(ALERT_POLL_INTERVAL_MILLIS)
             }
         }
     }
@@ -82,7 +102,22 @@ class MonitorHomeViewModel @Inject constructor(
         }
     }
 
+    fun onAcknowledgeAlert(alertId: String) {
+        viewModelScope.launch {
+            runCatching { monitorRepository.acknowledgeAlert(alertId) }
+        }
+    }
+
+    fun onViewLocation(alert: MonitorAlert) {
+        viewModelScope.launch { _effects.emit(MonitorHomeUiEffect.ViewLocation(alert)) }
+    }
+
+    fun onCallDriver(phone: String) {
+        viewModelScope.launch { _effects.emit(MonitorHomeUiEffect.CallDriver(phone)) }
+    }
+
     private companion object {
+        const val ALERT_POLL_INTERVAL_MILLIS = 30_000L
         val INVITE_CODE_PATTERN = Regex("^[A-Za-z0-9]{3,}-[A-Za-z0-9]{3,}$")
     }
 }
