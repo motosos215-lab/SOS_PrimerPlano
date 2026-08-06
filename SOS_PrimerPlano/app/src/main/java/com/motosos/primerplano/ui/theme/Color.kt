@@ -1,4 +1,4 @@
-package com.motosos.primerplano.ui.theme
+package com.motosos.driver.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
