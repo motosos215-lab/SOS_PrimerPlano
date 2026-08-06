@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <issue id="HardcodedText" severity="warning" />
+    <issue id="LogNotTimber" severity="error" />
+    <issue id="AllowBackup" severity="error" />
+    <issue id="TrustAllX509TrustManager" severity="fatal" />
+    <issue id="CustomX509TrustManager" severity="error" />
+</lint>

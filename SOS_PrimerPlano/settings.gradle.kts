@@ -11,9 +11,6 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-}
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -24,4 +21,17 @@ dependencyResolutionManagement {
 
 rootProject.name = "MotoSOS"
 include(":app")
+include(":domain")
+include(":core:common")
+include(":core:security")
+include(":core:permissions")
+include(":data:network")
+include(":data:local")
+include(":data:repository")
+include(":service:monitoring")
+include(":ui:designsystem")
+include(":ui:navigation")
+include(":ui:emergency")
+include(":ui:driver")
+include(":ui:monitor")
  

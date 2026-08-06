@@ -1,10 +1,12 @@
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
+    plugins {
+        alias(libs.plugins.android.application)
+        alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.hilt)
+        alias(libs.plugins.ksp)
 }
 
 android {
-    namespace = "com.motosos.primerplano"
+    namespace = "com.motosos.driver"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -12,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.motosos.primerplano"
+        applicationId = "com.motosos.driver"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -24,7 +26,11 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
+                proguardFiles(
+                    getDefaultProguardFile("proguard-android-optimize.txt"),
+                    "proguard-rules.pro"
+                )
             }
         }
     }
@@ -38,6 +44,12 @@ android {
 }
 
 dependencies {
+    implementation(project(":data:repository"))
+    implementation(project(":service:monitoring"))
+    implementation(project(":ui:designsystem"))
+    implementation(project(":ui:emergency"))
+    implementation(project(":ui:navigation"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -46,6 +58,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
