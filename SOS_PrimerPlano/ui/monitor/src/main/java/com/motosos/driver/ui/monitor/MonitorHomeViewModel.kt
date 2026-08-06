@@ -3,8 +3,11 @@ package com.motosos.driver.ui.monitor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.motosos.driver.core.permissions.PermissionStatus
+import com.motosos.driver.domain.device.DeviceStatusProvider
+import com.motosos.driver.domain.model.Location
 import com.motosos.driver.domain.model.MonitorAlert
 import com.motosos.driver.domain.repository.MonitorRepository
+import com.motosos.driver.domain.trip.GeoMath
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,6 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class MonitorHomeViewModel @Inject constructor(
     private val monitorRepository: MonitorRepository,
+    private val deviceStatusProvider: DeviceStatusProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MonitorHomeUiState())
@@ -28,6 +32,8 @@ class MonitorHomeViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<MonitorHomeUiEffect>()
     val effects: SharedFlow<MonitorHomeUiEffect> = _effects.asSharedFlow()
+
+    private var observedLogAlertId: String? = null
 
     init {
         viewModelScope.launch {
@@ -108,12 +114,59 @@ class MonitorHomeViewModel @Inject constructor(
         }
     }
 
+    fun onCloseIncident(alertId: String) {
+        viewModelScope.launch {
+            runCatching { monitorRepository.closeIncident(alertId) }
+        }
+    }
+
+    fun onBackToDashboard() {
+        _uiState.update {
+            it.copy(dismissedIncidentId = it.openIncident?.id ?: it.dismissedIncidentId)
+        }
+    }
+
     fun onViewLocation(alert: MonitorAlert) {
         viewModelScope.launch { _effects.emit(MonitorHomeUiEffect.ViewLocation(alert)) }
     }
 
     fun onCallDriver(phone: String) {
         viewModelScope.launch { _effects.emit(MonitorHomeUiEffect.CallDriver(phone)) }
+    }
+
+    fun onShareLocation(alert: MonitorAlert) {
+        viewModelScope.launch { _effects.emit(MonitorHomeUiEffect.ShareLocation(alert)) }
+    }
+
+    fun onSendMessage(phone: String) {
+        viewModelScope.launch { _effects.emit(MonitorHomeUiEffect.SendMessage(phone)) }
+    }
+
+    fun observeIncident(incidentId: String) {
+        if (observedLogAlertId == incidentId) return
+        observedLogAlertId = incidentId
+        viewModelScope.launch {
+            monitorRepository.observeIncidentLog(incidentId).collect { entries ->
+                _uiState.update { it.copy(incidentLog = entries) }
+            }
+        }
+        viewModelScope.launch {
+            val deviceLocation = runCatching {
+                deviceStatusProvider.currentStatus()
+            }.getOrNull()?.location
+            val alert = _uiState.value.alerts.firstOrNull { it.id == incidentId }
+            val alertLat = alert?.latitude
+            val alertLng = alert?.longitude
+            val distance = if (deviceLocation != null && alertLat != null && alertLng != null) {
+                GeoMath.distanceMeters(
+                    deviceLocation,
+                    Location(latitude = alertLat, longitude = alertLng, accuracyMeters = null),
+                )
+            } else {
+                null
+            }
+            _uiState.update { it.copy(incidentDistanceMeters = distance) }
+        }
     }
 
     private companion object {

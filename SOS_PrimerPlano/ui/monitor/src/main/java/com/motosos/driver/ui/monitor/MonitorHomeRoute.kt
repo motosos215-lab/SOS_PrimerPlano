@@ -51,6 +51,12 @@ fun MonitorHomeRoute(
         }
     }
 
+    val openIncident = uiState.openIncident
+    LaunchedEffect(openIncident?.id) {
+        openIncident ?: return@LaunchedEffect
+        viewModel.observeIncident(openIncident.id)
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -69,6 +75,23 @@ fun MonitorHomeRoute(
                 is MonitorHomeUiEffect.CallDriver -> {
                     context.startActivity(
                         Intent(Intent.ACTION_DIAL, Uri.parse("tel:${effect.phone}")),
+                    )
+                }
+
+                is MonitorHomeUiEffect.ShareLocation -> {
+                    val alert = effect.alert
+                    val lat = alert.latitude ?: return@collect
+                    val lng = alert.longitude ?: return@collect
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Ubicacion del conductor: https://maps.google.com/?q=$lat,$lng")
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, "Compartir ubicacion"))
+                }
+
+                is MonitorHomeUiEffect.SendMessage -> {
+                    context.startActivity(
+                        Intent(Intent.ACTION_SENDTO, Uri.parse("sms:${effect.phone}")),
                     )
                 }
             }
@@ -97,6 +120,10 @@ fun MonitorHomeRoute(
         onAcknowledgeAlert = viewModel::onAcknowledgeAlert,
         onViewLocation = viewModel::onViewLocation,
         onCallDriver = viewModel::onCallDriver,
+        onShareLocation = viewModel::onShareLocation,
+        onSendMessage = viewModel::onSendMessage,
+        onCloseIncident = viewModel::onCloseIncident,
+        onBackToDashboard = viewModel::onBackToDashboard,
     )
 }
 

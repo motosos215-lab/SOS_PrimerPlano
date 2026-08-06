@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import com.motosos.driver.core.permissions.AndroidPermission
 import com.motosos.driver.core.permissions.PermissionStatus
 import com.motosos.driver.domain.model.MonitorAlert
 import com.motosos.driver.domain.model.MonitorLink
+import com.motosos.driver.domain.model.MonitorLogEntry
 import com.motosos.driver.domain.model.UserResponse
 import com.motosos.driver.ui.permissions.description
 import com.motosos.driver.ui.permissions.label
@@ -44,6 +46,10 @@ fun MonitorHomeScreen(
     onAcknowledgeAlert: (String) -> Unit,
     onViewLocation: (MonitorAlert) -> Unit,
     onCallDriver: (String) -> Unit,
+    onShareLocation: (MonitorAlert) -> Unit,
+    onSendMessage: (String) -> Unit,
+    onCloseIncident: (String) -> Unit,
+    onBackToDashboard: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -54,6 +60,7 @@ fun MonitorHomeScreen(
     ) {
         val link = state.link
         val activeAlert = state.activeAlert
+        val openIncident = state.openIncident
         when {
             link == null -> RegistrationFlow(
                 state = state,
@@ -72,6 +79,19 @@ fun MonitorHomeScreen(
                 onViewLocation = { onViewLocation(activeAlert) },
                 onCallDriver = { activeAlert.driverPhone?.let(onCallDriver) },
                 onAcknowledge = { onAcknowledgeAlert(activeAlert.id) },
+                modifier = Modifier.weight(1f),
+            )
+
+            openIncident != null -> IncidentTrackingScreen(
+                incident = openIncident,
+                distanceMeters = state.incidentDistanceMeters,
+                log = state.incidentLog,
+                canCloseCases = link.canCloseCases,
+                onViewLocation = { onViewLocation(openIncident) },
+                onShareLocation = { onShareLocation(openIncident) },
+                onSendMessage = { openIncident.driverPhone?.let(onSendMessage) },
+                onCloseIncident = { onCloseIncident(openIncident.id) },
+                onBackToDashboard = onBackToDashboard,
                 modifier = Modifier.weight(1f),
             )
 
@@ -349,6 +369,114 @@ private fun MonitorAlertScreen(
             Text("Confirmar recibido")
         }
     }
+}
+
+@Composable
+private fun IncidentTrackingScreen(
+    incident: MonitorAlert,
+    distanceMeters: Double?,
+    log: List<MonitorLogEntry>,
+    canCloseCases: Boolean,
+    onViewLocation: () -> Unit,
+    onShareLocation: () -> Unit,
+    onSendMessage: () -> Unit,
+    onCloseIncident: () -> Unit,
+    onBackToDashboard: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            text = "Seguimiento del incidente",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AlertRow(label = "Conductor", value = incident.driverName)
+                incident.driverPhone?.let { AlertRow(label = "Telefono", value = it) }
+                AlertRow(label = "Evento", value = incident.type.name)
+                AlertRow(label = "Severidad", value = incident.severity.name)
+                AlertRow(label = "Hora", value = formatTimestamp(incident.occurredAt))
+                if (incident.latitude != null && incident.longitude != null) {
+                    AlertRow(
+                        label = "Ultima ubicacion",
+                        value = String.format(
+                            Locale.US,
+                            "%.5f, %.5f",
+                            incident.latitude,
+                            incident.longitude,
+                        ),
+                    )
+                }
+                distanceMeters?.let {
+                    AlertRow(label = "Distancia aproximada", value = formatDistance(it))
+                }
+            }
+        }
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = "Bitacora", style = MaterialTheme.typography.titleMedium)
+                if (log.isEmpty()) {
+                    Text(
+                        text = "Aun no hay eventos registrados.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    log.forEach { entry ->
+                        Column {
+                            Text(
+                                text = entry.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                text = formatTimestamp(entry.occurredAt),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        OutlinedButton(
+            onClick = onViewLocation,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = incident.latitude != null && incident.longitude != null,
+        ) {
+            Text("Abrir en Google Maps")
+        }
+        OutlinedButton(
+            onClick = onShareLocation,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = incident.latitude != null && incident.longitude != null,
+        ) {
+            Text("Compartir ubicacion")
+        }
+        OutlinedButton(
+            onClick = onSendMessage,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = incident.driverPhone != null,
+        ) {
+            Text("Enviar mensaje")
+        }
+        Button(
+            onClick = onCloseIncident,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = canCloseCases,
+        ) {
+            Text("Cerrar caso")
+        }
+        TextButton(onClick = onBackToDashboard, modifier = Modifier.fillMaxWidth()) {
+            Text("Volver al inicio")
+        }
+    }
+}
+
+private fun formatDistance(meters: Double): String = when {
+    meters < 1000 -> String.format(Locale.US, "%.0f m", meters)
+    else -> String.format(Locale.US, "%.2f km", meters / 1000)
 }
 
 @Composable
