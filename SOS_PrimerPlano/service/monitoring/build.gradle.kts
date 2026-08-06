@@ -17,7 +17,10 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:permissions"))
+    implementation(project(":core:permissions-android"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.hilt.android)
+    implementation(libs.kotlinx.coroutines.core)
     ksp(libs.hilt.compiler)
 }
