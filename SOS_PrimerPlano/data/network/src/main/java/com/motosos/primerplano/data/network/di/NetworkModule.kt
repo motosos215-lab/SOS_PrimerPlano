@@ -2,8 +2,11 @@ package com.motosos.driver.data.network.di
 
 import com.motosos.driver.data.network.NetworkConstants
 import com.motosos.driver.data.network.api.EmergencyApi
+import com.motosos.driver.data.network.api.TripApi
 import com.motosos.driver.data.network.datasource.EmergencyRemoteDataSource
 import com.motosos.driver.data.network.datasource.EmergencyRemoteDataSourceImpl
+import com.motosos.driver.data.network.datasource.TripRemoteDataSource
+import com.motosos.driver.data.network.datasource.TripRemoteDataSourceImpl
 import com.motosos.driver.data.network.interceptor.AuthenticationInterceptor
 import com.motosos.driver.data.network.interceptor.SafeLoggingInterceptor
 import com.motosos.driver.data.network.interceptor.SecurityHeadersInterceptor
@@ -26,6 +29,9 @@ import javax.inject.Singleton
 interface NetworkBindingsModule {
     @Binds
     fun bindEmergencyRemoteDataSource(impl: EmergencyRemoteDataSourceImpl): EmergencyRemoteDataSource
+
+    @Binds
+    fun bindTripRemoteDataSource(impl: TripRemoteDataSourceImpl): TripRemoteDataSource
 }
 
 @Module
@@ -68,4 +74,8 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideEmergencyApi(retrofit: Retrofit): EmergencyApi = retrofit.create(EmergencyApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideTripApi(retrofit: Retrofit): TripApi = retrofit.create(TripApi::class.java)
 }
