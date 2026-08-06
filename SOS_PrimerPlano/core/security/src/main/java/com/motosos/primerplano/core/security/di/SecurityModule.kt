@@ -1,5 +1,9 @@
 package com.motosos.driver.core.security.di
 
+import com.motosos.driver.core.security.crypto.CryptoManager
+import com.motosos.driver.core.security.crypto.CryptoManagerImpl
+import com.motosos.driver.core.security.crypto.KeyStoreProvider
+import com.motosos.driver.core.security.crypto.KeyStoreProviderImpl
 import com.motosos.driver.core.security.storage.EncryptedSecurePreferences
 import com.motosos.driver.core.security.storage.SecurePreferences
 import dagger.Binds
@@ -14,4 +18,12 @@ interface SecurityModule {
     @Binds
     @Singleton
     fun bindSecurePreferences(impl: EncryptedSecurePreferences): SecurePreferences
+
+    @Binds
+    @Singleton
+    fun bindKeyStoreProvider(impl: KeyStoreProviderImpl): KeyStoreProvider
+
+    @Binds
+    @Singleton
+    fun bindCryptoManager(impl: CryptoManagerImpl): CryptoManager
 }
