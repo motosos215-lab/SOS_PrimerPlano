@@ -75,6 +75,15 @@ class OfflineQueueRepositoryImpl(
         return true
     }
 
+    override suspend fun payloadFor(eventId: String): String? {
+        val event = events.value.firstOrNull { it.eventId == eventId } ?: return null
+        return try {
+            decryptPayload(event)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     override suspend fun clearSent(): Int {
         val sent = events.value.filter { it.status == QueuedStatus.Sent }
         events.update { list -> list.filterNot { it.status == QueuedStatus.Sent } }

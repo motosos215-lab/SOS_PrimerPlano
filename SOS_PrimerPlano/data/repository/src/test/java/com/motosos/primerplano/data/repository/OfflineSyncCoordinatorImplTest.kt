@@ -32,7 +32,7 @@ class OfflineSyncCoordinatorImplTest {
     @Test
     fun `sync sends pending events and marks them sent`() = runTest {
         val sentIds = mutableListOf<String>()
-        val harness = harness(onSend = { sentIds += it.eventId; true })
+        val harness = harness(onSend = { sentIds += it; true })
         harness.queue.enqueue("evt-1", QueuedEventType.TripStarted, "{}")
         harness.queue.enqueue("evt-2", QueuedEventType.TripStarted, "{}")
 
@@ -128,12 +128,12 @@ class OfflineSyncCoordinatorImplTest {
     private fun harness(
         networkAvailable: Boolean = true,
         retryPolicy: RetryPolicy = RetryPolicy(),
-        onSend: (com.motosos.driver.domain.offline.QueuedEvent) -> Boolean = { true },
+        onSend: (String) -> Boolean = { true },
     ): Harness {
         val queue = OfflineQueueRepositoryImpl(FakeCryptoManager())
         val coordinator = OfflineSyncCoordinatorImpl(
             queue = queue,
-            sender = QueuedEventSender { onSend(it) },
+            sender = QueuedEventSender { eventId, _, _ -> onSend(eventId) },
             retryPolicy = retryPolicy,
             initialNetworkAvailable = networkAvailable,
         )
