@@ -1,5 +1,9 @@
 package com.motosos.driver.data.repository
 
+import com.motosos.driver.domain.model.IncidentSeverity
+import com.motosos.driver.domain.model.IncidentType
+import com.motosos.driver.domain.model.MonitorAlert
+import com.motosos.driver.domain.model.MonitorAlertStatus
 import com.motosos.driver.domain.model.MonitorLinkStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -56,4 +60,46 @@ class MonitorRepositoryImplTest {
 
         assertNull(repository.revokeLink())
     }
+
+    @Test
+    fun `observeAlerts starts empty and emits emitted alerts`() = runTest {
+        val repository = MonitorRepositoryImpl()
+
+        repository.emitAlertForDemo(alert(id = "a1"))
+
+        assertEquals(listOf("a1"), repository.observeAlerts().first().map { it.id })
+    }
+
+    @Test
+    fun `acknowledgeAlert marks the alert as acknowledged`() = runTest {
+        val repository = MonitorRepositoryImpl()
+        repository.emitAlertForDemo(alert(id = "a1"))
+
+        val acknowledged = repository.acknowledgeAlert("a1")
+
+        assertEquals(MonitorAlertStatus.Acknowledged, acknowledged.status)
+        assertEquals(
+            MonitorAlertStatus.Acknowledged,
+            repository.observeAlerts().first().first().status,
+        )
+    }
+
+    @Test
+    fun `refreshAlerts preserves local state`() = runTest {
+        val repository = MonitorRepositoryImpl()
+        repository.emitAlertForDemo(alert(id = "a1"))
+
+        repository.refreshAlerts()
+
+        assertEquals(1, repository.observeAlerts().first().size)
+    }
+
+    private fun alert(id: String) = MonitorAlert(
+        id = id,
+        tripId = "trip-1",
+        type = IncidentType.PossibleAccident,
+        severity = IncidentSeverity.Critical,
+        occurredAt = System.currentTimeMillis(),
+        driverName = "Conductor de prueba",
+    )
 }

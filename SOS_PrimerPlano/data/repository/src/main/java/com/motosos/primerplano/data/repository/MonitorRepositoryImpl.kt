@@ -1,11 +1,14 @@
 package com.motosos.driver.data.repository
 
+import com.motosos.driver.domain.model.MonitorAlert
+import com.motosos.driver.domain.model.MonitorAlertStatus
 import com.motosos.driver.domain.model.MonitorLink
 import com.motosos.driver.domain.model.MonitorLinkStatus
 import com.motosos.driver.domain.repository.MonitorRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,6 +16,7 @@ import javax.inject.Singleton
 class MonitorRepositoryImpl @Inject constructor() : MonitorRepository {
 
     private val link = MutableStateFlow<MonitorLink?>(null)
+    private val alerts = MutableStateFlow<List<MonitorAlert>>(emptyList())
 
     override fun observeLink(): Flow<MonitorLink?> = link.asStateFlow()
 
@@ -36,6 +40,24 @@ class MonitorRepositoryImpl @Inject constructor() : MonitorRepository {
         val revoked = current.copy(status = MonitorLinkStatus.Revoked)
         link.value = null
         return revoked
+    }
+
+    override fun observeAlerts(): Flow<List<MonitorAlert>> = alerts.asStateFlow()
+
+    override suspend fun refreshAlerts() {
+        // Consulta el backend cuando EPIC-14 este disponible; por ahora conserva el estado local.
+    }
+
+    override suspend fun acknowledgeAlert(alertId: String): MonitorAlert {
+        val current = alerts.value.firstOrNull { it.id == alertId }
+            ?: error("No existe la alerta $alertId")
+        val acknowledged = current.copy(status = MonitorAlertStatus.Acknowledged)
+        alerts.update { list -> list.map { if (it.id == alertId) acknowledged else it } }
+        return acknowledged
+    }
+
+    fun emitAlertForDemo(alert: MonitorAlert) {
+        alerts.update { it + alert }
     }
 
     private companion object {
