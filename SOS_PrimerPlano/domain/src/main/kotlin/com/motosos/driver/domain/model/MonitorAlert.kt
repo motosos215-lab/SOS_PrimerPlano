@@ -3,6 +3,7 @@ package com.motosos.driver.domain.model
 enum class MonitorAlertStatus {
     New,
     Acknowledged,
+    Closed,
 }
 
 data class MonitorAlert(

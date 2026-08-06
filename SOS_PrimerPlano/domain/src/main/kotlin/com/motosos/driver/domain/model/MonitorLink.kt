@@ -13,4 +13,5 @@ data class MonitorLink(
     val driverPhone: String? = null,
     val linkedAt: Long,
     val status: MonitorLinkStatus = MonitorLinkStatus.Pending,
+    val canCloseCases: Boolean = true,
 )
