@@ -1,6 +1,5 @@
 package com.motosos.driver.ui.permissions
 
-import androidx.activity.compose.ManagedActivityResultLauncher
 import com.motosos.driver.core.permissions.AndroidPermission
 import com.motosos.driver.core.permissions.PermissionChecker
 import com.motosos.driver.core.permissions.PermissionStatus
@@ -9,21 +8,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+fun interface PermissionRequester {
+    fun launch(permissions: Array<String>)
+}
+
 class PermissionRequestCoordinator(
     private val checker: PermissionChecker,
     private val rationaleResolver: (String) -> Boolean,
+    private val platformPermissions: (AndroidPermission) -> List<String> =
+        { AndroidPermissionChecker.platformPermissions(it) },
 ) {
-    private var launcher: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>? = null
+    private var requester: PermissionRequester? = null
     private val requestedOnce = mutableSetOf<AndroidPermission>()
     private var lastRequested: List<AndroidPermission> = emptyList()
 
     private val _statuses = MutableStateFlow<Map<AndroidPermission, PermissionStatus>>(emptyMap())
     val statuses: StateFlow<Map<AndroidPermission, PermissionStatus>> = _statuses.asStateFlow()
 
-    fun attach(
-        launcher: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
-    ) {
-        this.launcher = launcher
+    fun attach(requester: PermissionRequester) {
+        this.requester = requester
     }
 
     suspend fun refresh(permissions: List<AndroidPermission>) {
@@ -34,12 +37,12 @@ class PermissionRequestCoordinator(
 
     fun request(permissions: List<AndroidPermission>) {
         val platform = permissions
-            .flatMap { AndroidPermissionChecker.platformPermissions(it) }
+            .flatMap(platformPermissions)
             .toTypedArray()
         if (platform.isEmpty()) return
         lastRequested = permissions
         requestedOnce.addAll(permissions)
-        launcher?.launch(platform)
+        requester?.launch(platform)
     }
 
     fun onResult(result: Map<String, Boolean>) {
@@ -52,7 +55,7 @@ class PermissionRequestCoordinator(
         permission: AndroidPermission,
         result: Map<String, Boolean>,
     ): PermissionStatus {
-        val platform = AndroidPermissionChecker.platformPermissions(permission)
+        val platform = platformPermissions(permission)
         val granted = platform.all { result[it] == true }
         val permanent = !granted &&
             requestedOnce.contains(permission) &&

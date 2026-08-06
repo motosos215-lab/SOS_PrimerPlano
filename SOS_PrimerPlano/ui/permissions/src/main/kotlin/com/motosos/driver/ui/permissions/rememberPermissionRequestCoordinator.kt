@@ -27,7 +27,7 @@ fun rememberPermissionRequestCoordinator(): PermissionRequestCoordinator {
         onResult = coordinator::onResult,
     )
     LaunchedEffect(launcher) {
-        coordinator.attach(launcher)
+        coordinator.attach(PermissionRequester(launcher::launch))
     }
     return coordinator
 }
