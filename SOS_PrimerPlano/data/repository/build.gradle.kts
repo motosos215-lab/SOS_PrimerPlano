@@ -25,4 +25,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
