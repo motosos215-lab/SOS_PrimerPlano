@@ -57,8 +57,13 @@ class OfflineSyncCoordinatorImpl(
     }
 
     private suspend fun deliver(event: QueuedEvent): Boolean {
-        val sending = queue.markSending(event.eventId) ?: return false
-        return if (sender.send(sending)) {
+        if (queue.markSending(event.eventId) == null) return false
+        val payload = queue.payloadFor(event.eventId)
+        if (payload == null) {
+            queue.markFailed(event.eventId)
+            return false
+        }
+        return if (sender.send(event.eventId, event.type, payload)) {
             queue.markSent(event.eventId)
         } else {
             queue.markFailed(event.eventId)

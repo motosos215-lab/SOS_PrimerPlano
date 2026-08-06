@@ -65,13 +65,17 @@ class TripRepositoryImpl @Inject constructor(
         return finished
     }
 
-    override suspend fun reportIncident(type: IncidentType, location: Location?): Incident {
+    override suspend fun reportIncident(
+        type: IncidentType,
+        location: Location?,
+        severity: IncidentSeverity,
+    ): Incident {
         val current = activeTrip.value ?: error("No hay un viaje activo para reportar el incidente")
         val incident = remoteDataSource.reportIncident(
             tripId = current.id,
             request = location.toReportIncidentRequest(
                 type = type,
-                severity = IncidentSeverity.Critical,
+                severity = severity,
                 occurredAt = System.currentTimeMillis(),
             ),
         ).toDomain()

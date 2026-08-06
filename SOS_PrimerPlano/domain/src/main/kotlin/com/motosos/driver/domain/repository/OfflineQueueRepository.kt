@@ -23,6 +23,8 @@ interface OfflineQueueRepository {
 
     suspend fun remove(eventId: String): Boolean
 
+    suspend fun payloadFor(eventId: String): String?
+
     suspend fun clearSent(): Int
 
     fun size(): Int

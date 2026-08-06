@@ -1,6 +1,7 @@
 package com.motosos.driver.data.repository.di
 
 import com.motosos.driver.core.security.crypto.CryptoManager
+import com.motosos.driver.data.network.datasource.TripRemoteDataSource
 import com.motosos.driver.data.repository.BackupRepositoryImpl
 import com.motosos.driver.data.repository.AuditLogRepositoryImpl
 import com.motosos.driver.data.repository.ContactPermissionRepositoryImpl
@@ -10,6 +11,7 @@ import com.motosos.driver.data.repository.EmergencyRepositoryImpl
 import com.motosos.driver.data.repository.MonitorRepositoryImpl
 import com.motosos.driver.data.repository.OfflineQueueRepositoryImpl
 import com.motosos.driver.data.repository.OfflineSyncCoordinatorImpl
+import com.motosos.driver.data.repository.QueuedEventSenderImpl
 import com.motosos.driver.data.repository.SessionRepositoryImpl
 import com.motosos.driver.data.repository.TripRepositoryImpl
 import com.motosos.driver.domain.repository.AuditLogRepository
@@ -28,6 +30,9 @@ import com.motosos.driver.domain.usecase.ActivateEmergencyUseCase
 import com.motosos.driver.domain.usecase.CancelEmergencyUseCase
 import com.motosos.driver.domain.usecase.GetEmergencyContactsUseCase
 import com.motosos.driver.domain.usecase.ObserveEmergencyStateUseCase
+import com.motosos.driver.domain.usecase.ObserveNetworkAvailabilityUseCase
+import com.motosos.driver.domain.usecase.SimulateIncidentUseCase
+import com.motosos.driver.domain.usecase.SyncPendingEventsUseCase
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -95,11 +100,18 @@ object RepositoryProvidersModule {
 
     @Provides
     @Singleton
-    fun provideOfflineSyncCoordinator(queue: OfflineQueueRepository): OfflineSyncCoordinator =
-        OfflineSyncCoordinatorImpl(
-            queue = queue,
-            sender = QueuedEventSender { false },
-        )
+    fun provideOfflineSyncCoordinator(
+        queue: OfflineQueueRepository,
+        sender: QueuedEventSender,
+    ): OfflineSyncCoordinator = OfflineSyncCoordinatorImpl(
+        queue = queue,
+        sender = sender,
+    )
+
+    @Provides
+    @Singleton
+    fun provideQueuedEventSender(remoteDataSource: TripRemoteDataSource): QueuedEventSender =
+        QueuedEventSenderImpl(remoteDataSource)
 }
 
 @Module
@@ -116,4 +128,15 @@ object UseCaseModule {
 
     @Provides
     fun provideGetEmergencyContactsUseCase(repository: ContactRepository) = GetEmergencyContactsUseCase(repository)
+
+    @Provides
+    fun provideSimulateIncidentUseCase(repository: TripRepository) = SimulateIncidentUseCase(repository)
+
+    @Provides
+    fun provideSyncPendingEventsUseCase(coordinator: OfflineSyncCoordinator) =
+        SyncPendingEventsUseCase(coordinator)
+
+    @Provides
+    fun provideObserveNetworkAvailabilityUseCase(coordinator: OfflineSyncCoordinator) =
+        ObserveNetworkAvailabilityUseCase(coordinator)
 }
