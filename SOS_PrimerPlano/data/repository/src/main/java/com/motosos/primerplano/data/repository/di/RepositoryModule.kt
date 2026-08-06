@@ -9,6 +9,7 @@ import com.motosos.driver.data.repository.ConsentRepositoryImpl
 import com.motosos.driver.data.repository.EmergencyRepositoryImpl
 import com.motosos.driver.data.repository.MonitorRepositoryImpl
 import com.motosos.driver.data.repository.OfflineQueueRepositoryImpl
+import com.motosos.driver.data.repository.OfflineSyncCoordinatorImpl
 import com.motosos.driver.data.repository.SessionRepositoryImpl
 import com.motosos.driver.data.repository.TripRepositoryImpl
 import com.motosos.driver.domain.repository.AuditLogRepository
@@ -21,6 +22,8 @@ import com.motosos.driver.domain.repository.MonitorRepository
 import com.motosos.driver.domain.repository.OfflineQueueRepository
 import com.motosos.driver.domain.repository.SessionRepository
 import com.motosos.driver.domain.repository.TripRepository
+import com.motosos.driver.domain.sync.OfflineSyncCoordinator
+import com.motosos.driver.domain.sync.QueuedEventSender
 import com.motosos.driver.domain.usecase.ActivateEmergencyUseCase
 import com.motosos.driver.domain.usecase.CancelEmergencyUseCase
 import com.motosos.driver.domain.usecase.GetEmergencyContactsUseCase
@@ -89,6 +92,14 @@ object RepositoryProvidersModule {
     @Singleton
     fun provideOfflineQueueRepository(cryptoManager: CryptoManager): OfflineQueueRepository =
         OfflineQueueRepositoryImpl(cryptoManager = cryptoManager)
+
+    @Provides
+    @Singleton
+    fun provideOfflineSyncCoordinator(queue: OfflineQueueRepository): OfflineSyncCoordinator =
+        OfflineSyncCoordinatorImpl(
+            queue = queue,
+            sender = QueuedEventSender { false },
+        )
 }
 
 @Module
